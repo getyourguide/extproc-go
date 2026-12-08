@@ -98,6 +98,21 @@ func (r *RequestContext) Authority() string {
 	return r.RequestHeader(":authority")
 }
 
+// Host returns the authority lowercased, without port and trailing dot ("FOO.com.:443" -> "foo.com", "[::1]:80" -> "[::1]").
+// Use it for host matching: Envoy routes virtual hosts case-insensitively and ignoring the port,
+// so matching the raw Authority can be bypassed.
+func (r *RequestContext) Host() string {
+	host := r.Authority()
+	if strings.HasPrefix(host, "[") {
+		if end := strings.IndexByte(host, ']'); end != -1 {
+			host = host[:end+1]
+		}
+	} else if strings.Count(host, ":") == 1 {
+		host = host[:strings.IndexByte(host, ':')]
+	}
+	return strings.ToLower(strings.TrimSuffix(host, "."))
+}
+
 // Method returns the method of the request (GET, POST, PUT, etc)
 func (r *RequestContext) Method() string {
 	return r.RequestHeader(":method")

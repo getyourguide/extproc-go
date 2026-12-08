@@ -93,6 +93,32 @@ func TestMutatedRequestHeaders(t *testing.T) {
 	}
 }
 
+func TestHost(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		authority string
+		want      string
+	}{
+		{name: "already normalized", authority: "example.com", want: "example.com"},
+		{name: "mixed case", authority: "FOO.GygService.com", want: "foo.gygservice.com"},
+		{name: "with port", authority: "foo.gygservice.com:443", want: "foo.gygservice.com"},
+		{name: "trailing dot", authority: "foo.gygservice.com.", want: "foo.gygservice.com"},
+		{name: "mixed case, trailing dot and port", authority: "FOO.gygservice.com.:8443", want: "foo.gygservice.com"},
+		{name: "ipv4 with port", authority: "127.0.0.1:10000", want: "127.0.0.1"},
+		{name: "ipv6 without port", authority: "[::1]", want: "[::1]"},
+		{name: "ipv6 with port", authority: "[::1]:8080", want: "[::1]"},
+		{name: "ipv6 mixed case with port", authority: "[2001:DB8::1]:443", want: "[2001:db8::1]"},
+		{name: "empty", authority: "", want: ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			req := filter.NewRequestContext()
+			req.RequestHeaders.Set(":authority", tt.authority)
+			require.Equal(t, tt.want, req.Host())
+			require.Equal(t, tt.authority, req.Authority())
+		})
+	}
+}
+
 func TestMetadata(t *testing.T) {
 	t.Run("set and get", func(t *testing.T) {
 		req := filter.NewRequestContext()
